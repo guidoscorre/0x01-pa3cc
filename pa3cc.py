@@ -1,4 +1,3 @@
-# Peguei esse comando no Google para importar o texto diretamente dentro da propria pasta
 from pathlib import Path
 
 caminho_arquivo = Path(__file__).parent / "carga_01000.txt"
@@ -34,8 +33,8 @@ def calcular_rota(origem, destino):
     pass
 def buscar_ubs_proxima(origem):
     pass
-# def listar_isolados():
-#    pass
+def listar_isolados():
+    pass
 
 
 # Leitura basica do texto convertendo os comandos
@@ -65,7 +64,5 @@ for linha in arquivo:
         calcular_rota(partes[1], partes[2])
     elif comando == "UBSPROX":
         buscar_ubs_proxima(partes[1])
-#    elif comando == "ISOLADOS":
-#        listar_isolados(partes[1])  # Tenho que ver esse mais a fundo ainda
-
-arquivo.close()
+    elif comando == "ISOLADOS":
+        listar_isolados(partes[0])  # Tenho que ver esse mais a fundo ainda
