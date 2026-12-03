@@ -67,11 +67,75 @@ def calcular_tempo(origem, destino):
 def calcular_rota(origem, destino):
     pass
 def buscar_ubs_proxima(origem):
-    pass
+    if origem not in pontos:
+        return "NAOEXISTE"
+        
+    if origem in e_ubs:
+        return f"{origem} 0"
+
+    if len(e_ubs) == 0:
+        return "NENHUMA" 
+        #falta implementar a busca pelo menor tempo
+        
 def listar_isolados():
-    pass
+    visitados = []
+    fila = []
 
+    #coloca as ubs como ponto de partida
+    for ubs in e_ubs:
+        visitados.append(ubs)
+        fila.append(ubs)
 
+    inicio = 0
+
+    #BFS com multiplas origens
+    while inicio < len(fila):
+        atual = fila[inicio]
+        inicio += 1
+
+        for trecho in trechos:
+
+            #ignora os trechos alagados
+            if trecho.alagado:
+                continue
+
+            #verifica se os dois sentidos
+            if trecho.origem == atual:
+                vizinho = trecho.destino
+
+            elif trecho.destino == atual:
+                vizinho = trecho.origem
+
+            else: 
+                continue
+
+            #visita os pontos que ainda nao foram alcançados
+            if vizinho not in visitados:
+                visitados.append(vizinho)
+                fila.append(vizinho)
+    
+    #identifica os pontos isolados
+    isolados = []
+
+    for ponto in pontos:
+        if ponto not in visitados:
+            isolados.append(ponto)
+    
+    #insertion sort
+    for i in range(1, len(isolados)):
+        chave = isolados[i]
+        j = i - 1
+
+        while j >= 0 and isolados [j] > chave:
+            isolados[j + 1] isolados[j]
+            j -= 1
+
+        isolados[j + 1] = chave
+
+    print(len(isolados))
+
+    for ponto in isolados:
+        print(ponto)
 # Leitura basica do texto convertendo os comandos
 for linha in arquivo:
     partes = linha.split()
