@@ -35,8 +35,8 @@ def adicionar_trecho(a, b, tempo):
 
     for trecho in trechos:
         if ((trecho.origem == a and trecho.destino == b) or 
-        (trecho.orugem == b and trecho.destino == a)):
-        return "DUPLICADO"
+        (trecho.origem == b and trecho.destino == a)):
+            return "DUPLICADO"
 
     novo_trecho = Trecho(a, b, tempo)
     trechos.append(novo_trecho) 
