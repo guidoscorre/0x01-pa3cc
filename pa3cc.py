@@ -18,9 +18,30 @@ trechos = [] # Ele que guarda as arestas.
 
 # Funcoes que mexem nas listas (vamos adicionar depois)
 def adicionar_ponto(codigo, ubs):
-    pass
+    if codigo in pontos:
+        return "DUPLICADO"
+    pontos.append(codigo)
+
+    if ubs:
+        e_ubs.append(codigo)
+    return "OK"    
+    
 def adicionar_trecho(a, b, tempo):
-    pass
+    if a not in pontos or b not in pontos:
+        return "NAOEXISTE"
+
+    if a == b or tempo <=0:
+        return "INVALIDO"
+
+    for trecho in trechos:
+        if ((trecho.origem == a and trecho.destino == b) or 
+        (trecho.orugem == b and trecho.destino == a)):
+        return "DUPLICADO"
+
+    novo_trecho = Trecho(a, b, tempo)
+    trechos.append(novo_trecho) 
+    return "OK"           
+    
 def alagar_trecho(a, b):
     pass
 def liberar_trecho(a, b):
