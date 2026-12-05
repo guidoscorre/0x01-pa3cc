@@ -60,6 +60,71 @@ def liberar_trecho(a, b):
             return "OK"
     return "NAOEXISTE"
 
+def buscar_indice(codigo):
+    for i in range(len(pontos)):
+        if pontos[i] == codigo:
+            return i
+
+    return -1
+
+def dijkstra(origem):
+    n = len(pontos)
+
+    distancias = [float("inf")] * n
+    visitados = [False] * n
+    predecessores = [-1] * n
+
+    indice_origem  = buscar_indice(origem)
+
+    if indice_origem == -1:
+        return distancias, predecessores
+
+    distancias[indice_origem] = 0
+
+    for _ in range(n):
+        atual = -1
+        menor = float("inf")
+
+        #busca o vertice com menor distancia
+        for i in range(n):
+            if not visitados[i] and distancias[i] < menor:
+                menor = distancias[i]
+                atual = i
+
+        #nao existe mais pontos que podem ser alcancados
+        if atual == -1:
+            break
+
+        visitados[atual] = True
+
+        #percorre a lista de arestas
+        for trecho in trechos:
+
+            if trecho.alagado:
+                 continue
+
+            if trecho.origem == pontos[atual]:
+                vizinho = trecho.destino
+
+            elif trecho.destino == pontos[atual]:
+                vizinho = trecho.origem
+
+            else:
+                continue
+
+            indice_vizinho = buscar_indice(vizinho)
+
+            if visitados[indice_vizinho]:
+                continue
+
+            nova_distancia = distancias[atual] + trecho.tempo
+
+            if nova_distancia < distancias[indice_vizinho]:
+                distancias[indice_vizinho] = nova_distancia
+                predecessores[indice_vizinho] = atual
+
+    return distancias, predecessores
+
 def calcular_passos(origem, destino):
     pass
 def calcular_tempo(origem, destino):
@@ -75,8 +140,32 @@ def buscar_ubs_proxima(origem):
 
     if len(e_ubs) == 0:
         return "NENHUMA" 
-        #falta implementar a busca pelo menor tempo
-        
+
+    distancias, predecessores = dijkstra(origem)
+
+    melhor_ubs = None
+    menor_tempo = float("inf")
+
+    for ubs in e_ubs:
+        indice = buscar_indice(ubs)
+        tempo = distancias[indice]
+
+        if tempo == float("inf"):
+            continue
+
+        if tempo < menor_tempo:
+            menor_tempo = tempo
+            melhor_ubs = ubs
+
+        elif tempo == menor_tempo:
+            if ubs < melhor_ubs:
+                melhor_ubs = ubs
+
+    if melhor_ubs is None:
+        return "NENHUMA"
+
+    return f"{melhor_ubs} {menor_tempo}"
+
 def listar_isolados():
     visitados = []
     fila = []
@@ -127,7 +216,7 @@ def listar_isolados():
         j = i - 1
 
         while j >= 0 and isolados [j] > chave:
-            isolados[j + 1] isolados[j]
+            isolados[j + 1] = isolados[j]
             j -= 1
 
         isolados[j + 1] = chave
@@ -161,7 +250,7 @@ for linha in arquivo:
     elif comando == "ROTA":
         calcular_rota(partes[1], partes[2])
     elif comando == "UBSPROX":
-        buscar_ubs_proxima(partes[1])
+        print(buscar_ubs_proxima(partes[1]))
     elif comando == "ISOLADOS":
         listar_isolados()
 
