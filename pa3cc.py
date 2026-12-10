@@ -1,3 +1,5 @@
+import sys
+import time
 from pathlib import Path
 
 caminho_arquivo = Path(__file__).parent / "carga_01000.txt"
@@ -73,7 +75,7 @@ def pegar_vizinhos(ponto):
 
 def calcular_passos(origem, destino):
     if origem not in pontos or destino not in pontos:
-        return "NAOEXISTE''"
+        return "NAOEXISTE"
     if origem == destino:
         return "0"
 
@@ -131,7 +133,20 @@ def calcular_tempo(origem, destino):
     return str(tempo)
 
 def calcular_rota(origem, destino):
-    pass
+    if origem not in pontos or destino not in pontos:
+        return "NAOEXISTE"
+    if origem == destino:
+        return "0 " + origem
+
+    tempo, rota = achar_rota(origem, destino)
+    if rota == None:
+        return "SEMCAMINHO"
+
+    texto = str(tempo)
+    for ponto in rota:
+        texto = texto + " " + ponto
+    return texto
+
 def buscar_ubs_proxima(origem):
     if origem not in pontos:
         return "NAOEXISTE"
@@ -202,6 +217,9 @@ def listar_isolados():
 
     for ponto in isolados:
         print(ponto)
+
+inicio = time.perf_counter()
+
 # Leitura basica do texto convertendo os comandos
 for linha in arquivo:
     partes = linha.split()
@@ -221,14 +239,18 @@ for linha in arquivo:
     elif comando == "LIBERA":
         print(liberar_trecho(partes[1], partes[2]))
     elif comando == "PASSOS":
-        calcular_passos(partes[1], partes[2])
+        print(calcular_passos(partes[1], partes[2]))
     elif comando == "TEMPO":
         print(calcular_tempo(partes[1], partes[2]))
     elif comando == "ROTA":
-        calcular_rota(partes[1], partes[2])
+        print(calcular_rota(partes[1], partes[2]))
     elif comando == "UBSPROX":
         print(buscar_ubs_proxima(partes[1]))
     elif comando == "ISOLADOS":
         listar_isolados()
+
+fim = time.perf_counter()
+tempo_ms = (fim - inicio) * 1000
+print(f"TEMPO_MS {tempo_ms:.2f}", file=sys.stderr)
 
 arquivo.close()
