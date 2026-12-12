@@ -2,9 +2,6 @@ import sys
 import time
 from pathlib import Path
 
-caminho_arquivo = Path(__file__).parent / "carga_01000.txt"
-arquivo = open(caminho_arquivo, encoding="utf-8")
-
 # A gente vai fazer com objetos da classe Trecho, e mais facil colocar o alagado
 class Trecho:
     def __init__(self, origem, destino, tempo):
@@ -306,10 +303,14 @@ def listar_isolados():
     for ponto in isolados:
         print(ponto)
 
+caminho_arquivo = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parent / "carga_01000.txt"
+with open(caminho_arquivo, encoding="utf-8") as arquivo:
+    linhas = arquivo.readlines()
+
 inicio = time.perf_counter()
 
 # Leitura basica do texto convertendo os comandos
-for linha in arquivo:
+for linha in linhas:
     partes = linha.split()
     if len(partes) == 0 or partes[0][0] == "#":
         continue
@@ -340,5 +341,3 @@ for linha in arquivo:
 fim = time.perf_counter()
 tempo_ms = (fim - inicio) * 1000
 print(f"TEMPO_MS {tempo_ms:.2f}", file=sys.stderr)
-
-arquivo.close()
