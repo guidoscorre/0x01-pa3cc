@@ -1,3 +1,5 @@
+import sys
+import time
 from pathlib import Path
 
 caminho_arquivo = Path(__file__).parent / "carga_01000.txt"
@@ -124,13 +126,91 @@ def dijkstra(origem):
                 predecessores[indice_vizinho] = atual
 
     return distancias, predecessores
+def pegar_vizinhos(ponto):
+    vizinhos = []
+    for trecho in trechos:
+        if trecho.alagado:
+            continue 
+        if trecho.origem == ponto:
+            vizinhos.append((trecho.destino, trecho.tempo))
+        elif trecho.destino == ponto:
+            vizinhos.append((trecho.origem, trecho.tempo))
+    return vizinhos
 
 def calcular_passos(origem, destino):
-    pass
+    if origem not in pontos or destino not in pontos:
+        return "NAOEXISTE"
+    if origem == destino:
+        return "0"
+
+    fila = [(origem, 0)]
+    visitados = [origem]
+
+    while len(fila) > 0:
+        atual, passos = fila.pop(0)
+
+        if atual == destino:
+            return str(passos)
+
+        for vizinho, tempo_trecho in pegar_vizinhos(atual):
+            if vizinho not in visitados:
+                visitados.append(vizinho)
+                fila.append((vizinho, passos + 1))
+    return "SEMCAMINHO"
+
+def achar_rota(origem, destino): # vou fazer pras 2
+    fila = [(0, origem, [origem])]
+    visitados = []
+
+    while len(fila) > 0:
+        menor = 0
+        for i in range(len(fila)):
+            if fila[i][0] < fila[menor][0]:
+                menor = i
+
+        tempo_atual, atual, rota_atual = fila.pop(menor)
+
+        if atual in visitados:
+            continue
+        visitados.append(atual)
+
+        if atual == destino:
+            return tempo_atual, rota_atual
+
+        for vizinho, tempo_trecho in pegar_vizinhos(atual):
+            if vizinho not in visitados:
+                novo_tempo = tempo_atual + tempo_trecho
+                nova_rota = rota_atual + [vizinho]
+                fila.append((novo_tempo, vizinho, nova_rota))
+
+    return None, None
+
 def calcular_tempo(origem, destino):
-    pass
+    if origem not in pontos or destino not in pontos:
+        return "NAOEXISTE"
+    if origem == destino:
+        return "0"
+
+    tempo, rota = achar_rota(origem, destino)
+    if tempo == None:
+        return "SEMCAMINHO"
+    return str(tempo)
+
 def calcular_rota(origem, destino):
-    pass
+    if origem not in pontos or destino not in pontos:
+        return "NAOEXISTE"
+    if origem == destino:
+        return "0 " + origem
+
+    tempo, rota = achar_rota(origem, destino)
+    if rota == None:
+        return "SEMCAMINHO"
+
+    texto = str(tempo)
+    for ponto in rota:
+        texto = texto + " " + ponto
+    return texto
+
 def buscar_ubs_proxima(origem):
     if origem not in pontos:
         return "NAOEXISTE"
@@ -225,6 +305,9 @@ def listar_isolados():
 
     for ponto in isolados:
         print(ponto)
+
+inicio = time.perf_counter()
+
 # Leitura basica do texto convertendo os comandos
 for linha in arquivo:
     partes = linha.split()
@@ -244,14 +327,18 @@ for linha in arquivo:
     elif comando == "LIBERA":
         print(liberar_trecho(partes[1], partes[2]))
     elif comando == "PASSOS":
-        calcular_passos(partes[1], partes[2])
+        print(calcular_passos(partes[1], partes[2]))
     elif comando == "TEMPO":
-        calcular_tempo(partes[1], partes[2])
+        print(calcular_tempo(partes[1], partes[2]))
     elif comando == "ROTA":
-        calcular_rota(partes[1], partes[2])
+        print(calcular_rota(partes[1], partes[2]))
     elif comando == "UBSPROX":
         print(buscar_ubs_proxima(partes[1]))
     elif comando == "ISOLADOS":
         listar_isolados()
+
+fim = time.perf_counter()
+tempo_ms = (fim - inicio) * 1000
+print(f"TEMPO_MS {tempo_ms:.2f}", file=sys.stderr)
 
 arquivo.close()
