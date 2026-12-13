@@ -203,7 +203,7 @@ def heap_remover(heap):
 
 
 
-def dijkstra(origem):
+def dijkstra(origem, indice_destino=None):
     n = len(pontos)
 
     distancias = [float("inf")] * n
@@ -225,6 +225,9 @@ def dijkstra(origem):
         # ignora distancias desatualizadas
         if distancia_atual > distancias[atual]:
             continue
+        # encerra ao confirmar a menor distancia ate o destino
+        if atual == indice_destino:
+            break
 
         # percorre os vizinhos do vertice atual
         for indice_vizinho, trecho in adjacencias[atual]:
@@ -255,67 +258,89 @@ def pegar_vizinhos(ponto):
 
     return vizinhos
 
+
 def calcular_passos(origem, destino):
-    if origem not in pontos or destino not in pontos:
+    indice_origem = buscar_indice(origem)
+    indice_destino = buscar_indice(destino)
+
+    if indice_origem == -1 or indice_destino == -1:
         return "NAOEXISTE"
-    if origem == destino:
+
+    if indice_origem == indice_destino:
         return "0"
 
-    fila = [(origem, 0)]
-    visitados = [origem]
+    visitados = [False] * len(pontos)
+    fila = [(indice_origem, 0)]
 
-    while len(fila) > 0:
-        atual, passos = fila.pop(0)
+    visitados[indice_origem] = True
+    inicio = 0
 
-        if atual == destino:
+    while inicio < len(fila):
+        atual, passos = fila[inicio]
+        inicio += 1
+
+        if atual == indice_destino:
             return str(passos)
 
-        for vizinho, tempo_trecho in pegar_vizinhos(atual):
-            if vizinho not in visitados:
-                visitados.append(vizinho)
+        for vizinho, trecho in adjacencias[atual]:
+
+            if trecho.alagado:
+                continue
+
+            if not visitados[vizinho]:
+                visitados[vizinho] = True
                 fila.append((vizinho, passos + 1))
+
     return "SEMCAMINHO"
 
-def achar_rota(origem, destino): # vou fazer pras 2
-    fila = [(0, origem, [origem])]
-    visitados = []
 
-    while len(fila) > 0:
-        menor = 0
-        for i in range(len(fila)):
-            if fila[i][0] < fila[menor][0]:
-                menor = i
+def achar_rota(origem, destino):
+    indice_destino = buscar_indice(destino)
 
-        tempo_atual, atual, rota_atual = fila.pop(menor)
+    if buscar_indice(origem) == -1 or indice_destino == -1:
+        return None, None
 
-        if atual in visitados:
-            continue
-        visitados.append(atual)
+    distancias, predecessores = dijkstra(origem, indice_destino)
 
-        if atual == destino:
-            return tempo_atual, rota_atual
+    if distancias[indice_destino] == float("inf"):
+        return None, None
 
-        for vizinho, tempo_trecho in pegar_vizinhos(atual):
-            if vizinho not in visitados:
-                novo_tempo = tempo_atual + tempo_trecho
-                nova_rota = rota_atual + [vizinho]
-                fila.append((novo_tempo, vizinho, nova_rota))
+    caminho = []
+    atual = indice_destino
 
-    return None, None
+    # reconstrucao do caminho
+    while atual != -1:
+        caminho.append(pontos[atual])
+        atual = predecessores[atual]
+
+    # inverte o caminho manualmente
+    rota = []
+
+    for i in range(len(caminho) - 1, -1, -1):
+        rota.append(caminho[i])
+
+    return distancias[indice_destino], rota
+
 
 def calcular_tempo(origem, destino):
-    if origem not in pontos or destino not in pontos:
+    indice_origem = buscar_indice(origem)
+    indice_destino = buscar_indice(destino)
+
+    if indice_origem == -1 or indice_destino == -1:
         return "NAOEXISTE"
-    if origem == destino:
+
+    if indice_origem == indice_destino:
         return "0"
 
-    tempo, rota = achar_rota(origem, destino)
-    if tempo == None:
+    distancias, _ = dijkstra(origem, indice_destino)
+
+    if distancias[indice_destino] == float("inf"):
         return "SEMCAMINHO"
-    return str(tempo)
+
+    return str(distancias[indice_destino])
 
 def calcular_rota(origem, destino):
-    if origem not in pontos or destino not in pontos:
+    if buscar_indice(origem) == -1 or buscar_indice(destino) == -1:
         return "NAOEXISTE"
     if origem == destino:
         return "0 " + origem
@@ -364,14 +389,16 @@ def buscar_ubs_proxima(origem):
 
     return f"{melhor_ubs} {menor_tempo}"
 
+
 def listar_isolados():
-    visitados = []
+    visitados = [False] * len(pontos)
     fila = []
 
-    #coloca as ubs como ponto de partida
+    # coloca as UBS como ponto de partida
     for ubs in e_ubs:
-        visitados.append(ubs)
-        fila.append(ubs)
+        indice = buscar_indice(ubs)
+        visitados[indice] = True
+        fila.append(indice)
 
     inicio = 0
 
@@ -380,24 +407,28 @@ def listar_isolados():
         atual = fila[inicio]
         inicio += 1
 
-        for vizinho, tempo_trecho in pegar_vizinhos(atual):
+        for vizinho, trecho in adjacencias[atual]:
 
-            if vizinho not in visitados:
-                visitados.append(vizinho)
+            if trecho.alagado:
+                continue
+
+            if not visitados[vizinho]:
+                visitados[vizinho] = True
                 fila.append(vizinho)
-    #identifica os pontos isolados
+
+    # identifica os pontos isolados
     isolados = []
 
-    for ponto in pontos:
-        if ponto not in visitados:
-            isolados.append(ponto)
-    
-    #insertion sort
+    for i in range(len(pontos)):
+        if not visitados[i]:
+            isolados.append(pontos[i])
+
+    # insertion sort
     for i in range(1, len(isolados)):
         chave = isolados[i]
         j = i - 1
 
-        while j >= 0 and isolados [j] > chave:
+        while j >= 0 and isolados[j] > chave:
             isolados[j + 1] = isolados[j]
             j -= 1
 
@@ -407,6 +438,7 @@ def listar_isolados():
 
     for ponto in isolados:
         print(ponto)
+
 
 caminho_arquivo = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parent / "carga_01000.txt"
 with open(caminho_arquivo, encoding="utf-8") as arquivo:
