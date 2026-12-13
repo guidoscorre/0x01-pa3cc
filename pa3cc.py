@@ -153,53 +153,95 @@ def liberar_trecho(a, b):
 
 def buscar_indice(codigo):
 
-    return indices.buscar(codigo)    
+    return indices.buscar(codigo) 
+
+def heap_inserir(heap, elemento):
+    heap.append(elemento)
+    i = len(heap) - 1
+
+    while i > 0:
+        pai = (i - 1) // 2
+
+        if heap[pai] <= heap[i]:
+            break
+
+        heap[pai], heap[i] = heap[i], heap[pai]
+        i = pai
+
+
+def heap_remover(heap):
+    if len(heap) == 0:
+        return None
+
+    menor = heap[0]
+    ultimo = heap.pop()
+
+    if len(heap) == 0:
+        return menor
+
+    heap[0] = ultimo
+    i = 0
+
+    while True:
+        esquerda = 2 * i + 1
+        direita = 2 * i + 2
+        menor_indice = i
+
+        if esquerda < len(heap) and heap[esquerda] < heap[menor_indice]:
+            menor_indice = esquerda
+
+        if direita < len(heap) and heap[direita] < heap[menor_indice]:
+            menor_indice = direita
+
+        if menor_indice == i:
+            break
+
+        heap[i], heap[menor_indice] = heap[menor_indice], heap[i]
+        i = menor_indice
+
+    return menor
+
+
 
 def dijkstra(origem):
     n = len(pontos)
 
     distancias = [float("inf")] * n
-    visitados = [False] * n
     predecessores = [-1] * n
 
-    indice_origem  = buscar_indice(origem)
+    indice_origem = buscar_indice(origem)
 
     if indice_origem == -1:
         return distancias, predecessores
 
     distancias[indice_origem] = 0
 
-    for _ in range(n):
-        atual = -1
-        menor = float("inf")
+    heap = []
+    heap_inserir(heap, (0, indice_origem))
 
-        #busca o vertice com menor distancia
-        for i in range(n):
-            if not visitados[i] and distancias[i] < menor:
-                menor = distancias[i]
-                atual = i
+    while len(heap) > 0:
+        distancia_atual, atual = heap_remover(heap)
 
-        #nao existe mais pontos que podem ser alcancados
-        if atual == -1:
-            break
+        # ignora distancias desatualizadas
+        if distancia_atual > distancias[atual]:
+            continue
 
-        visitados[atual] = True
-
-                # percorre apenas os vizinhos do vertice atual
+        # percorre os vizinhos do vertice atual
         for indice_vizinho, trecho in adjacencias[atual]:
+
             if trecho.alagado:
                 continue
 
-            if visitados[indice_vizinho]:
-                continue
-
-            nova_distancia = distancias[atual] + trecho.tempo
+            nova_distancia = distancia_atual + trecho.tempo
 
             if nova_distancia < distancias[indice_vizinho]:
                 distancias[indice_vizinho] = nova_distancia
                 predecessores[indice_vizinho] = atual
 
+                heap_inserir(heap, (nova_distancia, indice_vizinho))
+
     return distancias, predecessores
+
 def pegar_vizinhos(ponto):
     vizinhos = []
     indice = buscar_indice(ponto)
