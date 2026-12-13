@@ -10,21 +10,85 @@ class Trecho:
         self.tempo = tempo
         self.alagado = False
 
+class TabelaHash:
+    def __init__(self):
+        self.capacidade = 16
+        self.chaves = [None] * self.capacidade 
+        self.valores = [-1] * self.capacidade
+        self.quantidade = 0
+
+    def calcular_hash(self, codigo):
+        valor = 2166136261
+
+        for caractere in codigo:
+            valor = ((valor ^ ord(caractere)) * 16777619) & 0xFFFFFFFF
+
+        return valor % self.capacidade
+
+    def localizar(self, codigo):
+        posicao = self.calcular_hash(codigo)
+
+        while (self.chaves[posicao] is not None and self.chaves[posicao] != codigo):
+            posicao = (posicao + 1) % self.capacidade
+
+        return posicao
+
+    def buscar (self, codigo):
+        posicao = self.localizar(codigo)
+
+        if self.chaves[posicao] is None:
+            return -1
+
+        return self.valores[posicao]
+
+    def inserir(self, codigo, indice):
+        if  (self.quantidade + 1) * 10 > self.capacidade * 7:
+            self.redimensionar()
+
+        posicao = self.localizar(codigo)
+
+        if self.chaves[posicao] is None:
+            self.quantidade += 1
+
+
+        self.chaves[posicao] = codigo
+        self.valores[posicao] = indice
+
+    def redimensionar(self):
+        chaves_antigas = self.chaves
+        valores_antigos = self.valores
+
+        self.capacidade *= 2
+        self.chaves = [None] * self.capacidade
+        self.valores = [-1] * self.capacidade
+        self.quantidade = 0
+
+        for i in range(len(chaves_antigas)):
+            if chaves_antigas[i] is not None:
+                self.inserir(chaves_antigas[i], valores_antigos[i])
+
 pontos = [] # Guarda vertice
 e_ubs = [] # Guarda vertice
 trechos: list[Trecho] = [] # Ele que guarda as arestas. # Vscode n reconheceu, entao coloquei o list.
 # A gente vai fazer uma lista de arestas primeiro e depois adapta para uma lista de adjascencia, que fica mais facil de adaptar na proxima semana.
 
+indices = TabelaHash()
+
 # Funcoes que mexem nas listas (vamos adicionar depois)
 def adicionar_ponto(codigo, ubs):
-    if codigo in pontos:
+    if buscar_indice(codigo) != -1:
         return "DUPLICADO"
-    pontos.append(codigo)
+    
+    indice = len(pontos)
+
+    pontos.append(codigo)    
+    indices.inserir(codigo, indice)
 
     if ubs:
         e_ubs.append(codigo)
-    return "OK"    
-    
+
+    return "OK"
+
 def adicionar_trecho(a, b, tempo):
     if a not in pontos or b not in pontos:
         return "NAOEXISTE"
@@ -60,11 +124,8 @@ def liberar_trecho(a, b):
     return "NAOEXISTE"
 
 def buscar_indice(codigo):
-    for i in range(len(pontos)):
-        if pontos[i] == codigo:
-            return i
 
-    return -1
+    return indices.buscar(codigo)    
 
 def dijkstra(origem):
     n = len(pontos)
