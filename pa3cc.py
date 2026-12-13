@@ -73,6 +73,7 @@ trechos: list[Trecho] = [] # Ele que guarda as arestas. # Vscode n reconheceu, e
 # A gente vai fazer uma lista de arestas primeiro e depois adapta para uma lista de adjascencia, que fica mais facil de adaptar na proxima semana.
 
 indices = TabelaHash()
+adjacencias = []
 
 # Funcoes que mexem nas listas (vamos adicionar depois)
 def adicionar_ponto(codigo, ubs):
@@ -83,45 +84,72 @@ def adicionar_ponto(codigo, ubs):
 
     pontos.append(codigo)    
     indices.inserir(codigo, indice)
-
+    adjacencias.append([])
     if ubs:
         e_ubs.append(codigo)
 
     return "OK"
 
-def adicionar_trecho(a, b, tempo):
-    if a not in pontos or b not in pontos:
-        return "NAOEXISTE"
+def buscar_trecho(a, b):
+    indice_a = buscar_indice(a)
+    indice_b = buscar_indice(b)
 
+    if indice_a == -1 or indice_b == -1:
+        return None
+
+    for vizinho, trecho in adjacencias[indice_a]:
+        if vizinho == indice_b:
+            return trecho
+
+    return None
+    
+def adicionar_trecho(a, b, tempo):
+    indice_a = buscar_indice(a)
+    indice_b = buscar_indice(b)
+
+    if indice_a == -1 or indice_b == -1:
+        return "NAOEXISTE"
+    
     if a == b or tempo <= 0:
         return "INVALIDO"
 
-    for trecho in trechos:
-        if ((trecho.origem == a and trecho.destino == b) or 
-        (trecho.origem == b and trecho.destino == a)):
-            return "DUPLICADO"
+    if buscar_trecho(a, b) is not None:
+        return "DUPLICADO"
 
     novo_trecho = Trecho(a, b, tempo)
-    trechos.append(novo_trecho) 
-    return "OK"           
-    
+
+    trechos.append(novo_trecho)
+
+    adjacencias[indice_a].append((indice_b, novo_trecho))
+    adjacencias[indice_b].append((indice_a, novo_trecho))
+
+    return "OK"
+
 def alagar_trecho(a, b):
-    for trecho in trechos:
-        if (trecho.origem == a and trecho.destino == b) or (trecho.origem == b and trecho.destino == a):
-            if trecho.alagado:
-                return "JA"
-            trecho.alagado = True
-            return "OK"
-    return "NAOEXISTE"
+    trecho = buscar_trecho(a, b)
+
+    if trecho is None:
+        return "NAOEXISTE"
+
+    if trecho.alagado:
+        return "JA"
+
+    trecho.alagado = True
+    return "OK"
+
 
 def liberar_trecho(a, b):
-    for trecho in trechos:
-        if (trecho.origem == a and trecho.destino == b) or (trecho.origem == b and trecho.destino == a):
-            if not trecho.alagado:
-                return "JA"
-            trecho.alagado = False
-            return "OK"
-    return "NAOEXISTE"
+    trecho = buscar_trecho(a, b)
+
+    if trecho is None:
+        return "NAOEXISTE"
+
+    if not trecho.alagado:
+        return "JA"
+
+    trecho.alagado = False
+    return "OK"
+
 
 def buscar_indice(codigo):
 
@@ -157,22 +185,10 @@ def dijkstra(origem):
 
         visitados[atual] = True
 
-        #percorre a lista de arestas
-        for trecho in trechos:
-
+                # percorre apenas os vizinhos do vertice atual
+        for indice_vizinho, trecho in adjacencias[atual]:
             if trecho.alagado:
-                 continue
-
-            if trecho.origem == pontos[atual]:
-                vizinho = trecho.destino
-
-            elif trecho.destino == pontos[atual]:
-                vizinho = trecho.origem
-
-            else:
                 continue
-
-            indice_vizinho = buscar_indice(vizinho)
 
             if visitados[indice_vizinho]:
                 continue
@@ -186,13 +202,15 @@ def dijkstra(origem):
     return distancias, predecessores
 def pegar_vizinhos(ponto):
     vizinhos = []
-    for trecho in trechos:
-        if trecho.alagado:
-            continue 
-        if trecho.origem == ponto:
-            vizinhos.append((trecho.destino, trecho.tempo))
-        elif trecho.destino == ponto:
-            vizinhos.append((trecho.origem, trecho.tempo))
+    indice = buscar_indice(ponto)
+
+    if indice == -1:
+        return vizinhos
+
+    for indice_vizinho, trecho in adjacencias[indice]:
+        if not trecho.alagado:
+            vizinhos.append((pontos[indice_vizinho], trecho.tempo))
+
     return vizinhos
 
 def calcular_passos(origem, destino):
@@ -315,32 +333,16 @@ def listar_isolados():
 
     inicio = 0
 
-    #BFS com multiplas origens
+    # BFS com multiplas origens
     while inicio < len(fila):
         atual = fila[inicio]
         inicio += 1
 
-        for trecho in trechos:
+        for vizinho, tempo_trecho in pegar_vizinhos(atual):
 
-            #ignora os trechos alagados
-            if trecho.alagado:
-                continue
-
-            #verifica se os dois sentidos
-            if trecho.origem == atual:
-                vizinho = trecho.destino
-
-            elif trecho.destino == atual:
-                vizinho = trecho.origem
-
-            else: 
-                continue
-
-            #visita os pontos que ainda nao foram alcançados
             if vizinho not in visitados:
                 visitados.append(vizinho)
                 fila.append(vizinho)
-    
     #identifica os pontos isolados
     isolados = []
 
